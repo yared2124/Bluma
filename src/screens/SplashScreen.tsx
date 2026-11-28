@@ -1,9 +1,8 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Screen } from '../components/ui';
 import { useApp } from '../store/useApp';
-import { colors } from '../theme/theme';
 import { RootStackParamList } from '../navigation/types';
 
 export function SplashScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Splash'>) {
@@ -15,24 +14,19 @@ export function SplashScreen({ navigation }: NativeStackScreenProps<RootStackPar
   }, [loaded, profile, navigation]);
 
   return (
-    <Screen>
-      <View style={s.center}>
-        <Text style={s.crown}>♛</Text>
-        <Text style={s.mono}>BM</Text>
-        <Text style={s.name}>Bluma</Text>
-        <Text style={s.tag}>Play · Connect · Compete</Text>
-        <ActivityIndicator color={colors.gold} style={{ marginTop: 40 }} />
-        <Text style={s.loading}>Loading…</Text>
-      </View>
-    </Screen>
+    <View style={s.container}>
+      <StatusBar hidden />
+      <Image
+        source={require('../../assets/splash-screen.png')}
+        resizeMode="stretch"
+        style={StyleSheet.absoluteFill}
+        accessible
+        accessibilityLabel="Bluma splash screen"
+      />
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  crown: { color: colors.gold, fontSize: 44 },
-  mono: { color: colors.gold, fontSize: 64, fontWeight: '900', fontStyle: 'italic', letterSpacing: -2 },
-  name: { color: colors.gold, fontSize: 44, fontWeight: '900', marginTop: 4 },
-  tag: { color: colors.text, fontSize: 15, marginTop: 6 },
-  loading: { color: colors.textMuted, marginTop: 10 },
+  container: { flex: 1, backgroundColor: '#050A08' },
 });
