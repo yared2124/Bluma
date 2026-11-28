@@ -14,7 +14,7 @@ import {
   serialize,
 } from '../domain/engine';
 import { DEPTH, chooseMove } from '../domain/ai';
-import { DRAFT_DAMA } from '../domain/rulesets';
+import { getRuleset, INTERNATIONAL_DAMA } from '../domain/rulesets';
 import { GameState, Move, Pos, Side } from '../domain/types';
 import { deleteSetting, getSetting, recordTournamentResult, saveMatch, setSetting } from '../data/repo';
 import { useApp } from '../store/useApp';
@@ -30,7 +30,7 @@ export function GameScreen({ route, navigation }: Props) {
   const { width } = useWindowDimensions();
   const boardSize = Math.min(width - 32, 440);
 
-  const [game, setGame] = useState<GameState>(() => createInitialState(DRAFT_DAMA));
+  const [game, setGame] = useState<GameState>(() => createInitialState(INTERNATIONAL_DAMA));
   const [history, setHistory] = useState<GameState[]>([]);
   const [selected, setSelected] = useState<Pos | null>(null);
   const [hint, setHint] = useState<Move | null>(null);
@@ -188,7 +188,7 @@ export function GameScreen({ route, navigation }: Props) {
     ]);
 
   const rematch = () => {
-    setGame(createInitialState(DRAFT_DAMA));
+    setGame(createInitialState(INTERNATIONAL_DAMA));
     setHistory([]);
     setResult(null);
     setSelected(null);
@@ -214,7 +214,7 @@ export function GameScreen({ route, navigation }: Props) {
           <Ionicons name="close" size={24} color={colors.text} />
         </Pressable>
         <Text style={font.muted}>
-          {DRAFT_DAMA.isApproved ? DRAFT_DAMA.name : 'Draft rules'} · Move {game.moveCount}
+          {getRuleset(game.rulesetId).name} · Move {game.moveCount}
         </Text>
         <View style={s.back} />
       </View>
