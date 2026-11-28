@@ -1,5 +1,5 @@
 import { Board, GameState, Move, Piece, Pos, Ruleset, Side } from './types';
-import { DRAFT_DAMA, getRuleset } from './rulesets';
+import { INTERNATIONAL_DAMA, getRuleset } from './rulesets';
 
 const other = (s: Side): Side => (s === 'light' ? 'dark' : 'light');
 const forward = (s: Side) => (s === 'light' ? -1 : 1);
@@ -14,20 +14,32 @@ function cloneBoard(b: Board): Board {
   return b.map((row) => row.map((p) => (p ? { ...p } : null)));
 }
 
-export function createInitialState(rs: Ruleset = DRAFT_DAMA): GameState {
+function isPlayable(rs: Ruleset, r: number, c: number) {
+  return rs.playableSquares === 'all' || (r + c) % 2 === 1;
+}
+
+function directions(rs: Ruleset): [number, number][] {
+  return rs.movement === 'diagonal'
+    ? [[1, 1], [1, -1], [-1, 1], [-1, -1]]
+    : [[1, 0], [-1, 0], [0, 1], [0, -1]];
+}
+
+export function createInitialState(rs: Ruleset = INTERNATIONAL_DAMA): GameState {
   const board: Board = Array.from({ length: rs.size }, () => Array(rs.size).fill(null));
   for (const row of rs.startRows.dark)
-    for (let c = 0; c < rs.size; c++) board[row][c] = { side: 'dark', king: false };
+    for (let c = 0; c < rs.size; c++)
+      if (isPlayable(rs, row, c)) board[row][c] = { side: 'dark', king: false };
   for (const row of rs.startRows.light)
-    for (let c = 0; c < rs.size; c++) board[row][c] = { side: 'light', king: false };
+    for (let c = 0; c < rs.size; c++)
+      if (isPlayable(rs, row, c)) board[row][c] = { side: 'light', king: false };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     rulesetId: rs.id,
     rulesetVersion: rs.version,
     board,
     turn: 'light',
     moveCount: 0,
-    sinceCapture: 0,
+    sinceDrawProgress: 0,
     status: 'ongoing',
     winner: null,
     lastMove: null,
@@ -35,11 +47,10 @@ export function createInitialState(rs: Ruleset = DRAFT_DAMA): GameState {
 }
 
 function captureDirs(piece: Piece, rs: Ruleset): [number, number][] {
-  if (piece.king) return [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const all = directions(rs);
+  if (piece.king || rs.menCaptureBackward) return all;
   const f = forward(piece.side);
-  const dirs: [number, number][] = [[f, 0], [0, -1], [0, 1]];
-  if (rs.menCaptureBackward) dirs.push([-f, 0]);
-  return dirs;
+  return all.filter(([dr, dc]) => dr === f || (rs.movement === 'orthogonal' && dc !== 0));
 }
 
 /** Complete capture chains for one piece. `board` has the moving piece already lifted off. */
@@ -78,6 +89,11 @@ function chains(
       const next = cloneBoard(board);
       next[r][c] = null;
       const caps = [...captured, { row: r, col: c }];
+      const promotionRow = piece.side === 'light' ? 0 : rs.size - 1;
+      if (rs.stopCaptureOnPromotion && !piece.king && landing.row === promotionRow) {
+        out.push({ from: origin, to: landing, captures: caps });
+        continue;
+      }
       const sub = chains(next, landing, piece, rs, caps, origin);
       if (sub.length) out.push(...sub);
       else out.push({ from: origin, to: landing, captures: caps });
@@ -88,9 +104,11 @@ function chains(
 
 function simpleMoves(board: Board, pos: Pos, piece: Piece, rs: Ruleset): Move[] {
   const out: Move[] = [];
-  const dirs: [number, number][] = piece.king
-    ? [[1, 0], [-1, 0], [0, 1], [0, -1]]
-    : [[forward(piece.side), 0], [0, -1], [0, 1]];
+  const all = directions(rs);
+  const f = forward(piece.side);
+  const dirs = piece.king
+    ? all
+    : all.filter(([dr, dc]) => dr === f || (rs.movement === 'orthogonal' && dc !== 0));
   for (const [dr, dc] of dirs) {
     let r = pos.row + dr;
     let c = pos.col + dc;
@@ -163,14 +181,17 @@ export function applyMoveUnchecked(
     board,
     turn: other(state.turn),
     moveCount: state.moveCount + 1,
-    sinceCapture: move.captures.length ? 0 : state.sinceCapture + 1,
+    sinceDrawProgress:
+      move.captures.length || (rs.resetDrawCounterOnManMove && !piece.king)
+        ? 0
+        : state.sinceDrawProgress + 1,
     lastMove: move,
   };
   if (evaluate) {
     if (getLegalMoves(next, rs).length === 0) {
       next.status = 'won';
       next.winner = state.turn;
-    } else if (rs.drawAfterNoCapture !== null && next.sinceCapture >= rs.drawAfterNoCapture) {
+    } else if (rs.drawAfterNoCapture !== null && next.sinceDrawProgress >= rs.drawAfterNoCapture) {
       next.status = 'draw';
     }
   }
@@ -223,8 +244,26 @@ export function serialize(state: GameState): string {
 }
 
 export function deserialize(json: string): GameState {
-  const s = JSON.parse(json) as GameState;
-  if (s.schemaVersion !== 1 || !Array.isArray(s.board) || !s.rulesetId) throw new Error('BAD_STATE');
+  const s = JSON.parse(json) as Omit<GameState, 'schemaVersion' | 'sinceDrawProgress'> & {
+    schemaVersion: number;
+    sinceDrawProgress?: number;
+    sinceCapture?: number;
+  };
+  if (
+    (s.schemaVersion !== 1 && s.schemaVersion !== 2) ||
+    !Array.isArray(s.board) ||
+    !s.rulesetId
+  )
+    throw new Error('BAD_STATE');
   getRuleset(s.rulesetId);
-  return s;
+  if (s.schemaVersion === 1) {
+    if (typeof s.sinceCapture !== 'number') throw new Error('BAD_STATE');
+    return {
+      ...s,
+      schemaVersion: 2,
+      sinceDrawProgress: s.sinceCapture,
+    };
+  }
+  if (typeof s.sinceDrawProgress !== 'number') throw new Error('BAD_STATE');
+  return { ...s, schemaVersion: 2, sinceDrawProgress: s.sinceDrawProgress };
 }
