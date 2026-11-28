@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Bluma",
+    "slug": "bluma",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#050A08",
+    "android": {
+      "package": "com.bluma.dama",
+      "permissions": []
+    },
+    "plugins": ["expo-sqlite"]
+  }
+}
