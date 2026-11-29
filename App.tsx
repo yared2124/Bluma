@@ -1,18 +1,36 @@
 import React, { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import { Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from './src/navigation';
 import { useApp } from './src/store/useApp';
+import { setTransport } from './src/bluetooth/transport';
 import { colors } from './src/theme/theme';
+
+void SplashScreen.preventAutoHideAsync();
+
+// Use real Bluetooth when the native module is available (development build on Android).
+// In Expo Go or without the module, the app stays on the simulated players.
+try {
+  const { ClassicTransport } = require('./src/bluetooth/classicTransport');
+  setTransport(new ClassicTransport());
+} catch {
+  // keep the simulated transport
+}
 
 export default function App() {
   const load = useApp((s) => s.load);
+  const loaded = useApp((s) => s.loaded);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     load().catch((e) => setError(String(e?.message ?? e)));
   }, [load]);
+
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hide();
+  }, [loaded, error]);
 
   if (error) {
     return (
