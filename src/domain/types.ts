@@ -23,14 +23,14 @@ export interface Move {
 export type GameStatus = 'ongoing' | 'won' | 'draw';
 
 export interface GameState {
-  schemaVersion: 1;
+  schemaVersion: 2;
   rulesetId: string;
   rulesetVersion: number;
   board: Board;
   turn: Side;
   moveCount: number;
-  /** Plies since the last capture (for the draw rule). */
-  sinceCapture: number;
+  /** Plies since the last capture or other draw-rule progress. */
+  sinceDrawProgress: number;
   status: GameStatus;
   winner: Side | null;
   lastMove: Move | null;
@@ -38,8 +38,6 @@ export interface GameState {
 
 /**
  * Everything the engine needs to know about a rule set.
- * The exact Ethiopian Dama rules are an open decision (SRS TBD-01..03),
- * so every rule is data here, never hard-coded in the engine.
  */
 export interface Ruleset {
   id: string;
@@ -48,13 +46,17 @@ export interface Ruleset {
   /** false until the product owner signs off the rules and golden tests. */
   isApproved: boolean;
   size: number;
+  movement: 'orthogonal' | 'diagonal';
+  playableSquares: 'all' | 'dark';
   startRows: { dark: number[]; light: number[] };
   mandatoryCapture: boolean;
   /** If true, the player must choose a capture chain with the most captures. */
   majorityCapture: boolean;
   kingFlies: boolean;
   menCaptureBackward: boolean;
-  /** Draw after this many plies without a capture; null = no such rule. */
+  stopCaptureOnPromotion: boolean;
+  resetDrawCounterOnManMove: boolean;
+  /** Draw after this many plies without capture or other rule-defined progress. */
   drawAfterNoCapture: number | null;
   explanation: string[];
 }
