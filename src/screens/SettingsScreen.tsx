@@ -3,7 +3,7 @@ import { Alert, ScrollView, Share, Text, TextInput } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Card, GoldButton, Header, OutlineButton, Screen } from '../components/ui';
 import { deleteProfile, exportAll, renameProfile } from '../data/repo';
-import { DRAFT_DAMA } from '../domain/rulesets';
+import { DEFAULT_RULESET } from '../domain/rulesets';
 import { useApp } from '../store/useApp';
 import { colors, font, radius, space } from '../theme/theme';
 import { RootStackParamList } from '../navigation/types';
@@ -59,7 +59,7 @@ export function SettingsScreen({ navigation }: NativeStackScreenProps<RootStackP
 
         <Text style={[font.h2, { marginTop: space.xl }]}>How to play</Text>
         <Card style={{ marginTop: space.sm }}>
-          {DRAFT_DAMA.explanation.map((line, i) => (
+          {DEFAULT_RULESET.explanation.map((line, i) => (
             <Text key={i} style={[font.body, { marginBottom: space.sm }]}>
               {line}
             </Text>
