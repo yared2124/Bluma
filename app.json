@@ -8,8 +8,25 @@
     "backgroundColor": "#050A08",
     "android": {
       "package": "com.bluma.dama",
-      "permissions": []
+      "permissions": [
+  "android.permission.BLUETOOTH",
+  "android.permission.BLUETOOTH_ADMIN",
+  "android.permission.BLUETOOTH_CONNECT",
+  "android.permission.BLUETOOTH_SCAN",
+  "android.permission.ACCESS_FINE_LOCATION"
+]
     },
-    "plugins": ["expo-sqlite"]
+    "plugins": [
+      "expo-sqlite",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#050A08",
+          "image": "./assets/splash-screen.png",
+          "imageWidth": 350,
+          "resizeMode": "cover"
+        }
+      ]
+    ]
   }
 }
