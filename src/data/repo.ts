@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { getDb } from './db';
 import { Bracket, buildBracket, recordResult } from '../domain/bracket';
-import { INTERNATIONAL_DAMA } from '../domain/rulesets';
+import { DEFAULT_RULESET } from '../domain/rulesets';
 
 export const uid = () => Crypto.randomUUID();
 
@@ -115,8 +115,8 @@ export async function saveMatch(m: Omit<MatchRecord, 'id'>) {
       result_status, moves, started_at, ended_at, tournament_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     uid(),
     m.mode,
-    INTERNATIONAL_DAMA.id,
-    INTERNATIONAL_DAMA.version,
+    DEFAULT_RULESET.id,
+    DEFAULT_RULESET.version,
     m.p1Id,
     m.p1Name,
     m.p2Id,
@@ -223,8 +223,8 @@ export async function createTournament(name: string, participants: string[]): Pr
     id,
     name.trim(),
     JSON.stringify(bracket),
-    INTERNATIONAL_DAMA.id,
-    INTERNATIONAL_DAMA.version,
+    DEFAULT_RULESET.id,
+    DEFAULT_RULESET.version,
     Date.now(),
   );
   return id;
