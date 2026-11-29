@@ -33,7 +33,7 @@ function negamax(
 ): number {
   const moves = getLegalMoves(state, rs);
   if (moves.length === 0) return -1000 + ply;
-  if (state.sinceCapture >= (rs.drawAfterNoCapture ?? Infinity)) return 0;
+  if (state.sinceDrawProgress >= (rs.drawAfterNoCapture ?? Infinity)) return 0;
   if (depth === 0) return evaluate(state, state.turn, rs.size);
   let best = -Infinity;
   for (const m of order(moves)) {
