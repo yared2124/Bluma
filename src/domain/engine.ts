@@ -1,5 +1,5 @@
 import { Board, GameState, Move, Piece, Pos, Ruleset, Side } from './types';
-import { INTERNATIONAL_DAMA, getRuleset } from './rulesets';
+import { DEFAULT_RULESET, getRuleset } from './rulesets';
 
 const other = (s: Side): Side => (s === 'light' ? 'dark' : 'light');
 const forward = (s: Side) => (s === 'light' ? -1 : 1);
@@ -24,7 +24,7 @@ function directions(rs: Ruleset): [number, number][] {
     : [[1, 0], [-1, 0], [0, 1], [0, -1]];
 }
 
-export function createInitialState(rs: Ruleset = INTERNATIONAL_DAMA): GameState {
+export function createInitialState(rs: Ruleset = DEFAULT_RULESET): GameState {
   const board: Board = Array.from({ length: rs.size }, () => Array(rs.size).fill(null));
   for (const row of rs.startRows.dark)
     for (let c = 0; c < rs.size; c++)
