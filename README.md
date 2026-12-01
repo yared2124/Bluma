@@ -1,7 +1,7 @@
 # Bluma
 
-Offline Ethiopian Dama game. React Native (Expo) + TypeScript, Android-first, all data in local SQLite.
-Built from SRS BLUMA-SRS-001 v1.0 and the approved mockup (dark emerald + gold).
+Offline International Draughts (Dama) game. React Native (Expo) + TypeScript, Android-first, all data in local SQLite.
+The game uses the 10×10 International Draughts ruleset and a dark emerald + gold theme.
 
 ## Run it
 
@@ -26,8 +26,9 @@ Expo Go is enough for everything except real Bluetooth. For Bluetooth you will n
 
 ## What is NOT done
 
-1. **The Dama rules are a DRAFT.** `src/domain/rulesets.ts` is a working guess and is marked `isApproved: false`.
-   Get the real rules, edit that file (every rule is data, not code), and add golden test positions to `tests/`.
+1. **International Draughts draw adjudication is simplified.** The app supports the 10×10 board, flying kings,
+   backward captures, maximum-capture requirement, promotion during captures, and the 25-move progress rule.
+   Threefold repetition and specialized endgame draw rules are not implemented.
 2. **Real Bluetooth.** `src/bluetooth/transport.ts` defines the `Transport` interface; `MockTransport` fakes peers.
    `protocol.ts` already has the message envelope, validation and sequence handling. Next step is the proof of
    concept with Google Nearby Connections (or a classic-Bluetooth module), then implement `Transport` and call `setTransport()`.
