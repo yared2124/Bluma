@@ -3,7 +3,7 @@ import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme/theme';
+import { ThemeProvider, useTheme } from '../theme/theme';
 import { RootStackParamList, TabParamList } from './types';
 import { SplashScreen } from '../screens/SplashScreen';
 import { WelcomeScreen } from '../screens/WelcomeScreen';
@@ -17,6 +17,7 @@ import { LeaderboardScreen } from '../screens/LeaderboardScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { AboutScreen } from '../screens/AboutScreen';
 import { BluetoothDiscoveryScreen } from '../screens/BluetoothDiscoveryScreen';
 import { ConnectionRequestScreen } from '../screens/ConnectionRequestScreen';
 
@@ -31,6 +32,7 @@ const ICONS: Record<keyof TabParamList, any> = {
 };
 
 function MainTabs() {
+  const { colors } = useTheme();
   return (
     <Tabs.Navigator
       screenOptions={({ route }) => ({
@@ -49,12 +51,13 @@ function MainTabs() {
   );
 }
 
-const theme = {
-  ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: colors.bg, card: colors.surface, text: colors.text, border: colors.goldFaint, primary: colors.gold },
-};
+function RootContent() {
+  const { colors } = useTheme();
+  const theme = {
+    ...DarkTheme,
+    colors: { ...DarkTheme.colors, background: colors.bg, card: colors.surface, text: colors.text, border: colors.goldFaint, primary: colors.gold },
+  };
 
-export function RootNavigator() {
   return (
     <NavigationContainer theme={theme}>
       <Stack.Navigator initialRouteName="Splash" screenOptions={{ headerShown: false, animation: 'fade' }}>
@@ -69,7 +72,16 @@ export function RootNavigator() {
         <Stack.Screen name="CreateTournament" component={CreateTournamentScreen} />
         <Stack.Screen name="TournamentBracket" component={TournamentBracketScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="About" component={AboutScreen} />
       </Stack.Navigator>
     </NavigationContainer>
+  );
+}
+
+export function RootNavigator() {
+  return (
+    <ThemeProvider>
+      <RootContent />
+    </ThemeProvider>
   );
 }
