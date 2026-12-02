@@ -21,6 +21,7 @@ export type RootStackParamList = {
   CreateTournament: undefined;
   TournamentBracket: { id: string };
   Settings: undefined;
+  About: undefined;
 };
 
 export type TabParamList = {
