@@ -29,4 +29,5 @@ export type TabParamList = {
   Play: undefined;
   Tournaments: undefined;
   Profile: undefined;
+  About: undefined;
 };
