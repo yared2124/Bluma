@@ -1,19 +1,20 @@
 import React from 'react';
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, font, radius, space, useTheme } from '../theme/theme';
+import { colors, font, lightColors, radius, space, useTheme } from '../theme/theme';
+
+const LINE = '#2E261F';
 
 export function Screen({ children, style, light }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; light?: boolean }) {
   const theme = useTheme();
-  const isLight = light ?? theme.mode === 'light';
+  const backgroundColor = light === undefined ? theme.colors.bg : light ? lightColors.bg : colors.bg;
   return (
-    <LinearGradient colors={isLight ? ['#F4FBF9', '#E8F4F0', '#F8FCFB'] : [colors.bg, '#0A1A12', colors.bg]} style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor }}>
       <SafeAreaView style={[{ flex: 1 }, style]} edges={['top', 'left', 'right']}>
         {children}
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -22,13 +23,13 @@ export function Header({ title, onBack, right }: { title: string; onBack?: () =>
   return (
     <View style={s.header}>
       {onBack ? (
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Go back" style={s.iconBtn}>
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} style={s.iconBtn}>
           <Ionicons name="arrow-back" size={22} color={theme.colors.text} />
         </Pressable>
       ) : (
         <View style={s.iconBtn} />
       )}
-      <Text style={[s.headerTitle, { color: theme.colors.text }]} numberOfLines={1}>
+      <Text accessibilityRole="header" style={[s.headerTitle, { color: theme.colors.text }]} numberOfLines={1}>
         {title}
       </Text>
       <View style={s.iconBtn}>{right}</View>
@@ -50,11 +51,11 @@ export function GoldButton({ title, onPress, disabled, style }: BtnProps) {
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      style={({ pressed }) => [s.btnWrap, { opacity: disabled ? 0.4 : pressed ? 0.85 : 1 }, style]}
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      accessibilityLabel={title}
+      style={({ pressed }) => [s.btn, { backgroundColor: theme.colors.gold, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 }, style]}
     >
-      <LinearGradient colors={[theme.colors.goldLight, theme.colors.gold, theme.colors.goldDeep]} style={s.btn}>
-        <Text style={s.goldText}>{title}</Text>
-      </LinearGradient>
+      <Text style={s.goldText}>{title}</Text>
     </Pressable>
   );
 }
@@ -66,6 +67,8 @@ export function OutlineButton({ title, onPress, disabled, style }: BtnProps) {
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      accessibilityLabel={title}
       style={({ pressed }) => [s.btn, s.outline, { borderColor: theme.colors.goldBorder, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 }, style]}
     >
       <Text style={[s.outlineText, { color: theme.colors.text }]}>{title}</Text>
@@ -75,25 +78,26 @@ export function OutlineButton({ title, onPress, disabled, style }: BtnProps) {
 
 export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const theme = useTheme();
-  return <View style={[s.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.goldFaint }, style]}>{children}</View>;
+  return <View style={[s.card, { backgroundColor: theme.colors.surface, borderColor: LINE }, style]}>{children}</View>;
 }
 
 export const AVATAR_KEYS = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'] as const;
 const AVATAR_COLORS: Record<string, string> = {
-  a1: '#1F7A4D',
-  a2: '#8A5A2B',
-  a3: '#2D5F8A',
-  a4: '#7A2D4F',
-  a5: '#5E7A1F',
-  a6: '#6B4FA0',
+  a1: '#B5532E',
+  a2: '#7A4A2B',
+  a3: '#8A6A2B',
+  a4: '#6B3A2E',
+  a5: '#5E6B2B',
+  a6: '#7A5A3B',
 };
 
 export function Avatar({ name, avatarKey, size = 44 }: { name: string; avatarKey?: string | null; size?: number }) {
   const theme = useTheme();
-  const bg = AVATAR_COLORS[avatarKey ?? 'a1'] ?? colors.emeraldBright;
+  const bg = AVATAR_COLORS[avatarKey ?? 'a1'] ?? theme.colors.emeraldBright;
   return (
     <View
-      accessibilityLabel={`Avatar for ${name}`}
+      accessibilityRole="image"
+      accessibilityLabel={`Avatar for ${name.trim() || 'unknown person'}`}
       style={{
         width: size,
         height: size,
@@ -136,16 +140,15 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, height: 56 },
   headerTitle: { ...font.h2, flex: 1, textAlign: 'center' },
   iconBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  btnWrap: { borderRadius: radius.md },
-  btn: { height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
-  goldText: { color: '#1A1205', fontSize: 16, fontWeight: '800' },
+  btn: { minHeight: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg, paddingVertical: space.sm },
+  goldText: { color: '#1A1209', fontSize: 16, fontWeight: '800' },
   outline: { borderWidth: 1.5, borderColor: colors.goldBorder, backgroundColor: 'transparent' },
   outlineText: { color: colors.text, fontSize: 16, fontWeight: '700' },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.goldFaint,
+    borderColor: LINE,
     padding: space.md,
   },
   stat: { flex: 1, alignItems: 'center', paddingVertical: space.sm },
