@@ -138,10 +138,10 @@ export function HomeScreen() {
 
         <Pressable onPress={() => nav.navigate('About')} accessibilityRole="button" style={({ pressed }) => [s.aboutLink, { backgroundColor: surface, borderColor: border }, pressed && s.aboutPressed]}>
           <View style={s.aboutIcon}><Info size={18} color={themeColors.goldLight} weight="bold" /></View>
-          <View style={{ flex: 1 }}>
+          {/* <View style={{ flex: 1 }}>
             <Text style={[s.aboutTitle, { color: text }]}>About Bluma</Text>
             <Text style={[s.aboutDescription, { color: muted }]}>Meet the developer & learn more</Text>
-          </View>
+          </View> */}
           <CaretRight size={18} color={muted} weight="bold" />
         </Pressable>
       </ScrollView>
