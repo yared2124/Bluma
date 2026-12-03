@@ -8,15 +8,14 @@ export interface Peer {
 
 export type ConnectionState = 'idle' | 'discovering' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
-/**
- * Game rules never import this. To add real Bluetooth, implement this interface with a vetted
- * native library (for example Google Nearby Connections via a custom dev client), then return it
- * from getTransport(). See README "Bluetooth".
- */
+/** Game rules never import this; screens use it to access the selected Bluetooth implementation. */
 export interface Transport {
   readonly isSimulated: boolean;
+  prepare(): Promise<boolean>;
   startDiscovery(onPeer: (p: Peer) => void): Promise<void>;
   stopDiscovery(): Promise<void>;
+  host(): Promise<void>;
+  cancelHost(): Promise<void>;
   connect(peerId: string): Promise<void>;
   send(message: Envelope): Promise<void>;
   onMessage(cb: (raw: string) => void): () => void;
@@ -31,6 +30,11 @@ class MockTransport implements Transport {
   private stateCbs: ((s: ConnectionState) => void)[] = [];
   private msgCbs: ((raw: string) => void)[] = [];
 
+  async prepare() {
+    return true;
+  }
+  async host() {}
+  async cancelHost() {}
   async startDiscovery(onPeer: (p: Peer) => void) {
     this.emit('discovering');
     const demo: Peer[] = [
@@ -69,6 +73,38 @@ class MockTransport implements Transport {
   private emit(s: ConnectionState) {
     this.stateCbs.forEach((cb) => cb(s));
   }
+}
+
+/** Explicit release-build state when the native Bluetooth module is unavailable. */
+export class UnavailableTransport implements Transport {
+  readonly isSimulated = false;
+
+  constructor(private readonly reason: string) {}
+
+  async prepare(): Promise<boolean> {
+    throw new Error(this.reason);
+  }
+  async startDiscovery(_onPeer: (p: Peer) => void): Promise<void> {
+    throw new Error(this.reason);
+  }
+  async stopDiscovery(): Promise<void> {}
+  async host(): Promise<void> {
+    throw new Error(this.reason);
+  }
+  async cancelHost(): Promise<void> {}
+  async connect(_peerId: string): Promise<void> {
+    throw new Error(this.reason);
+  }
+  async send(_message: Envelope): Promise<void> {
+    throw new Error(this.reason);
+  }
+  onMessage(_cb: (raw: string) => void): () => void {
+    return () => {};
+  }
+  onState(_cb: (state: ConnectionState) => void): () => void {
+    return () => {};
+  }
+  async disconnect(): Promise<void> {}
 }
 
 let transport: Transport = new MockTransport();
