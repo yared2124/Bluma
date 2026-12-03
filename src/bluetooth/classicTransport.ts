@@ -10,7 +10,7 @@ async function askPermissions(): Promise<boolean> {
   const P = PermissionsAndroid.PERMISSIONS;
   const wanted =
     (Platform.Version as number) >= 31
-      ? [P.BLUETOOTH_SCAN, P.BLUETOOTH_CONNECT, P.ACCESS_FINE_LOCATION]
+      ? [P.BLUETOOTH_SCAN, P.BLUETOOTH_CONNECT, P.BLUETOOTH_ADVERTISE, P.ACCESS_FINE_LOCATION]
       : [P.ACCESS_FINE_LOCATION];
   const res = await PermissionsAndroid.requestMultiple(wanted);
   return wanted.every((perm) => res[perm] === PermissionsAndroid.RESULTS.GRANTED);
@@ -41,11 +41,7 @@ export class ClassicTransport implements Transport {
     const toPeer = (d: BluetoothDevice): Peer => ({ id: d.address, name: d.name || d.address, status: 'available' });
     // Phones paired once in Android settings show up immediately and connect most reliably.
     (await RNBluetoothClassic.getBondedDevices()).forEach((d) => onPeer(toPeer(d)));
-    try {
-      (await RNBluetoothClassic.startDiscovery()).forEach((d) => onPeer(toPeer(d)));
-    } catch {
-      /* discovery can fail or be cancelled; paired phones are already listed */
-    }
+    (await RNBluetoothClassic.startDiscovery()).forEach((d) => onPeer(toPeer(d)));
   }
 
   async stopDiscovery() {
