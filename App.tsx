@@ -5,18 +5,20 @@ import { Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from './src/navigation';
 import { useApp } from './src/store/useApp';
-import { setTransport } from './src/bluetooth/transport';
+import { setTransport, UnavailableTransport } from './src/bluetooth/transport';
 import { colors } from './src/theme/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
-// Use real Bluetooth when the native module is available (development build on Android).
-// In Expo Go or without the module, the app stays on the simulated players.
+// Use native Bluetooth when available. Keep simulation for development only; a release build
+// must never report simulated peers as real nearby devices.
 try {
   const { ClassicTransport } = require('./src/bluetooth/classicTransport');
   setTransport(new ClassicTransport());
 } catch {
-  // keep the simulated transport
+  if (!__DEV__) {
+    setTransport(new UnavailableTransport('Bluetooth support is missing from this build. Install a release build that includes the Android Bluetooth module.'));
+  }
 }
 
 export default function App() {
