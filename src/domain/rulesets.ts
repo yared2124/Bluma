@@ -30,7 +30,7 @@ export const INTERNATIONAL_DAMA: Ruleset = {
 /** 8 x 8 board, 12 pieces each (international rules on the small board). Used for every new game. */
 export const INTERNATIONAL_8X8: Ruleset = {
   id: 'international-draughts-8x8',
-  name: 'International Dama 8x8',
+  name: 'International Draughts 8x8',
   version: 1,
   isApproved: true,
   size: 8,
