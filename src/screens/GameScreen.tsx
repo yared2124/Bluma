@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, GoldButton, OutlineButton, Screen } from '../components/ui';
+import { GoldButton, OutlineButton, Screen } from '../components/ui';
 import { BoardView } from '../components/Board';
 import {
   applyMove,
@@ -18,8 +18,10 @@ import { getRuleset, DEFAULT_RULESET } from '../domain/rulesets';
 import { GameState, Move, Pos, Side } from '../domain/types';
 import { deleteSetting, getSetting, recordTournamentResult, saveMatch, setSetting } from '../data/repo';
 import { useApp } from '../store/useApp';
-import { colors, font, radius, space } from '../theme/theme';
+import { colors, font, radius, space, useTheme } from '../theme/theme';
 import { RootStackParamList } from '../navigation/types';
+import { BluetoothSession } from '../bluetooth/session';
+import { getTransport } from '../bluetooth/transport';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Game'>;
 type Result = { winner: 'p1' | 'p2' | 'draw'; how: 'confirmed' | 'resigned' };
@@ -27,8 +29,9 @@ type Result = { winner: 'p1' | 'p2' | 'draw'; how: 'confirmed' | 'resigned' };
 export function GameScreen({ route, navigation }: Props) {
   const p = route.params;
   const profile = useApp((s) => s.profile);
+  const { colors: themeColors } = useTheme();
   const { width } = useWindowDimensions();
-  const boardSize = Math.min(width - 32, 440);
+  const boardSize = Math.min(width - 24, 520);
 
   const [game, setGame] = useState<GameState>(() => createInitialState(DEFAULT_RULESET));
   const [history, setHistory] = useState<GameState[]>([]);
@@ -36,15 +39,50 @@ export function GameScreen({ route, navigation }: Props) {
   const [hint, setHint] = useState<Move | null>(null);
   const [thinking, setThinking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [bluetoothReady, setBluetoothReady] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const startedAt = useRef(Date.now());
   const saved = useRef(false);
+  const sessionRef = useRef<BluetoothSession | null>(null);
 
   const p1Name = p.tournament?.p1 ?? profile?.displayName ?? 'Player 1';
   const p2Name = p.tournament?.p2 ?? (p.mode === 'ai' ? 'Computer' : p.opponentName ?? 'Player 2');
   const isAi = p.mode === 'ai';
+  const isBluetooth = p.mode === 'bluetooth';
   const canUndo = p.mode === 'local' || p.mode === 'ai';
   const nameOf = (side: Side) => (side === 'light' ? p1Name : p2Name);
+
+  useEffect(() => {
+    if (!isBluetooth || !profile) return;
+    const session = new BluetoothSession({
+      transport: getTransport(),
+      role: p.bluetoothRole ?? 'host',
+      localId: profile.id,
+      remoteId: p.bluetoothPeerId,
+      localName: profile.displayName,
+      remoteName: p2Name,
+      profileId: profile.id,
+      initialState: game,
+    }, {
+      onSnapshot: (snapshot) => {
+        setGame(snapshot.state);
+        setBluetoothReady(snapshot.status === 'ready' || snapshot.status === 'finished');
+        if (snapshot.status === 'reconnecting') setNotice('Connection lost. Trying to reconnect…');
+        else if (snapshot.status === 'ready') setNotice(null);
+      },
+      onError: (error) => setNotice(error.message === 'RECONNECT_TIMEOUT' ? 'The reconnect window expired.' : 'Bluetooth connection error.'),
+      onResult: (value) => setResult({ winner: value.winner === 'draw' ? 'draw' : value.winner === 'light' ? 'p1' : 'p2', how: value.how }),
+    });
+    sessionRef.current = session;
+    session.start();
+    return () => {
+      session.dispose();
+      sessionRef.current = null;
+      setBluetoothReady(false);
+    };
+    // A session is bound to the mounted game and must not restart on every move.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBluetooth, profile?.id]);
 
   // Restore an unfinished match.
   useEffect(() => {
@@ -65,16 +103,20 @@ export function GameScreen({ route, navigation }: Props) {
     () => (selected ? legal.filter((m) => samePos(m.from, selected)).map((m) => m.to) : []),
     [legal, selected],
   );
+  const captureTargets = useMemo(
+    () => (selected ? legal.filter((m) => samePos(m.from, selected)).flatMap((m) => m.captures) : []),
+    [legal, selected],
+  );
   const mustCapture = legal.some((m) => m.captures.length > 0);
 
   const persist = useCallback(
     (state: GameState) => {
-      if (p.mode === 'tournament') return;
+      if (p.mode === 'tournament' || isBluetooth) return;
       if (state.status === 'ongoing')
         setSetting('unfinished_match', JSON.stringify({ mode: p.mode, difficulty: p.difficulty, state: serialize(state) }));
       else deleteSetting('unfinished_match');
     },
-    [p.mode, p.difficulty],
+    [p.mode, p.difficulty, isBluetooth],
   );
 
   const commit = useCallback(
@@ -116,6 +158,7 @@ export function GameScreen({ route, navigation }: Props) {
     if (!result || saved.current) return;
     saved.current = true;
     deleteSetting('unfinished_match');
+    if (p.mode === 'bluetooth') return;
     saveMatch({
       mode: p.mode,
       p1Id: p.tournament ? null : profile?.id ?? null,
@@ -135,7 +178,7 @@ export function GameScreen({ route, navigation }: Props) {
   }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onCell = (pos: Pos) => {
-    if (game.status !== 'ongoing' || thinking || (isAi && game.turn === 'dark')) return;
+    if (game.status !== 'ongoing' || thinking || (isAi && game.turn === 'dark') || (isBluetooth && (!bluetoothReady || game.turn !== (p.bluetoothRole === 'guest' ? 'dark' : 'light')))) return;
     const piece = game.board[pos.row][pos.col];
     if (piece && piece.side === game.turn) {
       if (movable.some((m) => samePos(m, pos))) {
@@ -149,7 +192,15 @@ export function GameScreen({ route, navigation }: Props) {
     }
     if (selected) {
       const move = legal.find((m) => samePos(m.from, selected) && samePos(m.to, pos));
-      if (move) return commit(move);
+      if (move) {
+        if (isBluetooth) {
+          void sessionRef.current?.play(move).catch((error) => setNotice(error instanceof Error ? error.message : 'Move could not be sent.'));
+          setSelected(null);
+        } else {
+          commit(move);
+        }
+        return;
+      }
     }
     setSelected(null);
   };
@@ -181,8 +232,12 @@ export function GameScreen({ route, navigation }: Props) {
         style: 'destructive',
         onPress: () => {
           const loser = game.turn;
-          setGame({ ...game, status: 'won', winner: loser === 'light' ? 'dark' : 'light' });
-          setResult({ winner: loser === 'light' ? 'p2' : 'p1', how: 'resigned' });
+          if (isBluetooth) {
+            void sessionRef.current?.resign();
+          } else {
+            setGame({ ...game, status: 'won', winner: loser === 'light' ? 'dark' : 'light' });
+            setResult({ winner: loser === 'light' ? 'p2' : 'p1', how: 'resigned' });
+          }
         },
       },
     ]);
@@ -211,9 +266,9 @@ export function GameScreen({ route, navigation }: Props) {
     <Screen>
       <View style={s.bar}>
         <Pressable onPress={() => navigation.goBack()} style={s.back} accessibilityLabel="Leave game" accessibilityRole="button">
-          <Ionicons name="close" size={24} color={colors.text} />
+          <Ionicons name="close" size={24} color={themeColors.text} />
         </Pressable>
-        <Text style={font.muted}>
+        <Text style={[font.muted, { color: themeColors.textMuted }]}>
           {getRuleset(game.rulesetId).name} · Move {game.moveCount}
         </Text>
         <View style={s.back} />
@@ -230,6 +285,7 @@ export function GameScreen({ route, navigation }: Props) {
           size={boardSize}
           selected={selected}
           destinations={destinations}
+          captureTargets={captureTargets}
           lastMove={game.lastMove}
           hint={hint}
           disabled={game.status !== 'ongoing'}
@@ -237,7 +293,7 @@ export function GameScreen({ route, navigation }: Props) {
         />
       </View>
 
-      <Text style={s.notice} accessibilityLiveRegion="polite">
+      <Text style={[s.notice, { color: themeColors.goldLight }]} accessibilityLiveRegion="polite">
         {notice ?? ' '}
       </Text>
 
@@ -247,15 +303,14 @@ export function GameScreen({ route, navigation }: Props) {
         <Action icon="flag" label="Resign" onPress={resign} />
       </View>
 
-      <View style={s.turn}>
-        <Text style={s.turnText}>♛ {turnLabel}</Text>
+      <View style={[s.turn, { backgroundColor: themeColors.gold, borderColor: themeColors.gold }]}>
+        <Text style={[s.turnText, { color: colors.bg }]}>{turnLabel}</Text>
       </View>
 
       <Modal visible={!!result} transparent animationType="fade">
         <View style={s.overlay}>
           <View style={s.dialog}>
-            <Text style={{ fontSize: 40 }}>🏆</Text>
-            <Text style={[font.title, { marginTop: space.sm }]}>{title}</Text>
+            <Text style={font.title}>{title}</Text>
             {result?.how === 'resigned' && <Text style={font.muted}>by resignation</Text>}
             {p.tournament && result?.winner === 'draw' && (
               <Text style={[font.muted, { textAlign: 'center', marginTop: space.sm }]}>
@@ -276,24 +331,47 @@ export function GameScreen({ route, navigation }: Props) {
 }
 
 function PlayerChip({ name, count, active, side, align }: { name: string; count: number; active: boolean; side: Side; align?: 'right' }) {
+  const { colors: themeColors } = useTheme();
   return (
-    <View style={[s.chip, active && s.chipOn, align === 'right' && { flexDirection: 'row-reverse' }]}>
-      <Avatar name={name} size={36} avatarKey={side === 'light' ? 'a1' : 'a2'} />
+    <View style={[s.chip, active && { borderColor: themeColors.gold, backgroundColor: themeColors.goldFaint }, align === 'right' && { flexDirection: 'row-reverse' }]}>
+      <View
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          borderWidth: 2.5,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: side === 'light' ? colors.pieceLight : colors.pieceDark,
+          borderColor: side === 'light' ? colors.pieceLightEdge : colors.pieceDarkEdge,
+        }}
+      >
+        <View
+          style={{
+            width: 20,
+            height: 20,
+            borderRadius: 10,
+            borderWidth: 1.5,
+            borderColor: side === 'light' ? colors.pieceLightEdge : colors.pieceDarkEdge,
+          }}
+        />
+      </View>
       <View style={{ marginHorizontal: space.sm, alignItems: align === 'right' ? 'flex-end' : 'flex-start' }}>
-        <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>
+        <Text style={{ color: themeColors.text, fontWeight: '700' }} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={font.muted}>{count} pieces</Text>
+        <Text style={[font.muted, { color: themeColors.textMuted }]}>{count} pieces</Text>
       </View>
     </View>
   );
 }
 
 function Action({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
+  const { colors: themeColors } = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={s.action}>
-      <Ionicons name={icon} size={22} color={colors.goldLight} />
-      <Text style={{ color: colors.text, marginTop: 2, fontSize: 12 }}>{label}</Text>
+      <Ionicons name={icon} size={22} color={themeColors.goldLight} />
+      <Text style={{ color: themeColors.text, marginTop: 2, fontSize: 12 }}>{label}</Text>
     </Pressable>
   );
 }
