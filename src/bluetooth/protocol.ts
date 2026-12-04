@@ -1,9 +1,13 @@
 import { Move } from '../domain/types';
 
 export const PROTOCOL_VERSION = 1;
-export const MAX_MESSAGE_BYTES = 4096;
+export const MAX_MESSAGE_BYTES = 16384;
 
-export type MessageType = 'HELLO' | 'SETUP' | 'SETUP_ACK' | 'MOVE' | 'MOVE_ACK' | 'RESYNC' | 'RESULT' | 'RESULT_ACK';
+export type MessageType =
+  | 'HELLO' | 'SETUP' | 'SETUP_ACK' | 'MOVE' | 'MOVE_ACK' | 'RESYNC' | 'RESULT' | 'RESULT_ACK'
+  // Tournament (star network: every player talks only to the organizer's phone)
+  | 'JOIN' | 'JOIN_ACK' | 'LOBBY' | 'BRACKET' | 'MATCH_ASSIGN' | 'MATCH_UPDATE' | 'RESIGN' | 'LEAVE'
+  | 'TOURNAMENT_END' | 'ERROR';
 
 export interface Envelope {
   protocolVersion: number;
@@ -22,7 +26,10 @@ export interface MovePayload {
   move: Move;
 }
 
-const TYPES = new Set<MessageType>(['HELLO', 'SETUP', 'SETUP_ACK', 'MOVE', 'MOVE_ACK', 'RESYNC', 'RESULT', 'RESULT_ACK']);
+const TYPES = new Set<MessageType>([
+  'HELLO', 'SETUP', 'SETUP_ACK', 'MOVE', 'MOVE_ACK', 'RESYNC', 'RESULT', 'RESULT_ACK',
+  'JOIN', 'JOIN_ACK', 'LOBBY', 'BRACKET', 'MATCH_ASSIGN', 'MATCH_UPDATE', 'RESIGN', 'LEAVE', 'TOURNAMENT_END', 'ERROR',
+]);
 
 /** Schema + size validation for anything arriving from a peer. Returns null if invalid. */
 export function parseEnvelope(raw: string): Envelope | null {
