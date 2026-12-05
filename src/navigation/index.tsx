@@ -12,6 +12,8 @@ import { PlayModeScreen } from '../screens/PlayModeScreen';
 import { GameScreen } from '../screens/GameScreen';
 import { TournamentsScreen } from '../screens/TournamentsScreen';
 import { CreateTournamentScreen } from '../screens/CreateTournamentScreen';
+import { BtTournamentHostScreen } from '../screens/BtTournamentHostScreen';
+import { BtTournamentJoinScreen } from '../screens/BtTournamentJoinScreen';
 import { TournamentBracketScreen } from '../screens/TournamentBracketScreen';
 import { LeaderboardScreen } from '../screens/LeaderboardScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
@@ -29,6 +31,7 @@ const ICONS: Record<keyof TabParamList, any> = {
   Play: 'game-controller',
   Tournaments: 'trophy',
   Profile: 'person',
+  About: 'information-circle',
 };
 
 function MainTabs() {
@@ -47,6 +50,7 @@ function MainTabs() {
       <Tabs.Screen name="Play" component={PlayModeScreen} />
       <Tabs.Screen name="Tournaments" component={TournamentsScreen} />
       <Tabs.Screen name="Profile" component={ProfileScreen} />
+      <Tabs.Screen name="About" component={AboutScreen} options={{ title: 'About' }} />
     </Tabs.Navigator>
   );
 }
@@ -70,6 +74,8 @@ function RootContent() {
         <Stack.Screen name="BluetoothDiscovery" component={BluetoothDiscoveryScreen} />
         <Stack.Screen name="ConnectionRequest" component={ConnectionRequestScreen} />
         <Stack.Screen name="CreateTournament" component={CreateTournamentScreen} />
+        <Stack.Screen name="BtTournamentHost" component={BtTournamentHostScreen} options={{ gestureEnabled: false }} />
+        <Stack.Screen name="BtTournamentJoin" component={BtTournamentJoinScreen} options={{ gestureEnabled: false }} />
         <Stack.Screen name="TournamentBracket" component={TournamentBracketScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="About" component={AboutScreen} />
