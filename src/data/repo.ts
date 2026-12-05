@@ -1,9 +1,13 @@
-import * as Crypto from 'expo-crypto';
 import { getDb } from './db';
 import { Bracket, buildBracket, recordResult } from '../domain/bracket';
 import { DEFAULT_RULESET } from '../domain/rulesets';
 
-export const uid = () => Crypto.randomUUID();
+// IDs are only used to identify records in the local database; avoid requiring
+// a native crypto module so the app can also start in Expo Go.
+export const uid = () => {
+  const random = Math.random().toString(36).slice(2);
+  return `${Date.now().toString(36)}-${random}-${Math.random().toString(36).slice(2)}`;
+};
 
 // ---------- profiles ----------
 export interface Profile {
