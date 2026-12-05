@@ -1,0 +1,15 @@
+diff --git a/node_modules/react-native-bluetooth-classic/android/build.gradle b/node_modules/react-native-bluetooth-classic/android/build.gradle
+index 0daf907..a3adc43 100644
+--- a/node_modules/react-native-bluetooth-classic/android/build.gradle
++++ b/node_modules/react-native-bluetooth-classic/android/build.gradle
+@@ -41,6 +41,10 @@ android {
+     }
+     sourceSets { main { java.srcDirs = ['src/main/java', 'src/main/tests'] } }
+ 
++    buildFeatures {
++        buildConfig = true
++    }
++
+     testOptions {
+         unitTests.returnDefaultValues = true
+     }
