@@ -54,18 +54,21 @@ npm test                    # engine, bracket, Bluetooth session and tournament 
 Run the app:
 
 ```bash
-npx expo start --go         # Expo Go: everything except real Bluetooth
-npx expo run:android        # development build: required for Bluetooth
+npm start                   # Expo Go: everything except real Bluetooth
+npm run android             # development build: required for Bluetooth
 ```
 
 Bluetooth uses native code, so it does **not** work in Expo Go. Use a development build or a release build.
+
+Use `npm start` when Expo Go is installed on the phone. Do not use `npx expo start` for this project when testing with Expo Go: that may select the development-client link (`exp+bluma://`), which Expo Go cannot open. Use `npm run dev` only after installing the Android development build created by `npm run android`.
 
 ## Scripts
 
 | Command | What it does |
 |---|---|
-| `npm start` | Start the Metro dev server (Expo Go) |
-| `npm run android` | Start and open on Android |
+| `npm start` | Start the Metro dev server for Expo Go |
+| `npm run dev` | Start the Metro dev server for the installed development build |
+| `npm run android` | Build, install and open the Android development build |
 | `npm run typecheck` | Run the TypeScript compiler without emitting |
 | `npm test` | Run all tests (no phone needed) |
 
