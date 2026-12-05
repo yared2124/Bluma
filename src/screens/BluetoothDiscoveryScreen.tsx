@@ -17,30 +17,45 @@ export function BluetoothDiscoveryScreen({ navigation }: NativeStackScreenProps<
   const transport = getTransport();
 
   useEffect(() => {
+    let active = true;
     const offState = transport.onState(setState);
     const offMsg = transport.onMessage((raw) => setReceived((r) => [...r.slice(-4), raw]));
-    (async () => {
-      const ok = transport.prepare ? await transport.prepare() : true;
-      if (!ok) {
-        setProblem('Bluetooth permission is needed. Allow it in Android settings, then come back.');
-        return;
+    const discover = async () => {
+      setProblem(null);
+      setPeers([]);
+      try {
+        const ok = await transport.prepare();
+        if (!ok) {
+          if (active) setProblem('Bluetooth permission is required. Allow nearby-device access in Android settings, then try again.');
+          return;
+        }
+        await transport.startDiscovery((p) => {
+          if (active) setPeers((cur) => (cur.some((x) => x.id === p.id) ? cur : [...cur, p]));
+        });
+      } catch (error) {
+        if (active) {
+          const detail = error instanceof Error ? error.message : 'Check Bluetooth and nearby-device permissions, then try again.';
+          setProblem(detail);
+        }
       }
-      transport.startDiscovery((p) => setPeers((cur) => (cur.some((x) => x.id === p.id) ? cur : [...cur, p])));
-    })();
+    };
+    void discover();
     return () => {
+      active = false;
       offState();
       offMsg();
-      transport.cancelHost?.();
-      transport.stopDiscovery();
+      void transport.cancelHost().catch(() => {});
+      void transport.stopDiscovery().catch(() => {});
     };
   }, [transport]);
 
   const wait = async () => {
     setProblem(null);
     try {
-      await transport.host?.();
-    } catch {
-      setProblem('Waiting stopped. Tap "Wait for a player" to try again.');
+      await transport.host();
+      navigation.replace('Game', { mode: 'bluetooth', bluetoothRole: 'host', opponentName: 'Player 2' });
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'Could not host a match. Check Bluetooth and try again.');
     }
   };
 
@@ -49,6 +64,7 @@ export function BluetoothDiscoveryScreen({ navigation }: NativeStackScreenProps<
     setProblem(null);
     try {
       await transport.connect(peer.id);
+      navigation.replace('Game', { mode: 'bluetooth', bluetoothRole: 'guest', bluetoothPeerId: peer.id, opponentName: peer.name });
     } catch {
       Alert.alert('Could not connect', 'Make sure the other phone tapped "Wait for a player" and that both phones are paired.');
     }
@@ -82,8 +98,8 @@ export function BluetoothDiscoveryScreen({ navigation }: NativeStackScreenProps<
           <View style={s.ring3} />
           <View style={s.ring2} />
           <View style={s.ring1} />
-          <LinearGradient colors={connected ? [colors.success, '#23845A'] : [colors.blue, '#164DAD']} style={s.core}>
-            <Ionicons name={connected ? 'checkmark' : 'bluetooth'} size={38} color="#fff" />
+          <LinearGradient colors={connected ? [colors.success, colors.goldDeep] : [colors.blue, colors.goldDeep]} style={s.core}>
+            <Ionicons name={connected ? 'checkmark' : 'bluetooth'} size={38} color={colors.goldLight} />
           </LinearGradient>
         </View>
         <View style={s.statusPill}>
@@ -94,10 +110,29 @@ export function BluetoothDiscoveryScreen({ navigation }: NativeStackScreenProps<
         </View>
         <Text style={s.heroTitle}>{connected ? 'You’re ready to play' : 'Find your next opponent'}</Text>
         <Text style={s.heroBody}>
-          {connected ? 'Your Bluetooth connection is secure.' : 'Connect with someone nearby and play without internet.'}
+          {connected ? 'Your devices are connected nearby.' : 'Connect with someone nearby and play without internet.'}
         </Text>
       </View>
-      {problem && <Text style={{ color: colors.danger, textAlign: 'center', margin: space.md }}>{problem}</Text>}
+      {problem && (
+        <View style={{ alignItems: 'center', paddingHorizontal: space.lg, marginBottom: space.sm }}>
+          <Text accessibilityRole="alert" style={{ color: colors.danger, textAlign: 'center' }}>{problem}</Text>
+          <Pressable accessibilityRole="button" onPress={() => {
+            setProblem(null);
+            setPeers([]);
+            void (async () => {
+              try {
+                const ok = await transport.prepare();
+                if (!ok) throw new Error('Bluetooth permission is required. Allow nearby-device access in Android settings, then try again.');
+                await transport.startDiscovery((p) => setPeers((cur) => (cur.some((x) => x.id === p.id) ? cur : [...cur, p])));
+              } catch (error) {
+                setProblem(error instanceof Error ? error.message : 'Could not start Bluetooth discovery. Please try again.');
+              }
+            })();
+          }} style={{ padding: space.sm }}>
+            <Text style={{ color: colors.blue, fontWeight: '700' }}>Try again</Text>
+          </Pressable>
+        </View>
+      )}
 
       {connected ? (
         <View style={s.connectedPanel}>
@@ -106,11 +141,11 @@ export function BluetoothDiscoveryScreen({ navigation }: NativeStackScreenProps<
               <Ionicons name="shield-checkmark-outline" size={24} color={colors.success} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={font.h2}>Connection secured</Text>
-              <Text style={[font.muted, { marginTop: 3 }]}>Both devices are ready for a private match.</Text>
+              <Text style={font.h2}>Bluetooth connected</Text>
+              <Text style={[font.muted, { marginTop: 3 }]}>Both devices can now exchange match data.</Text>
             </View>
           </Card>
-          <GoldButton title="Send test message" onPress={ping} />
+          {__DEV__ && <GoldButton title="Send test message" onPress={ping} />}
           {received.length > 0 && <Text style={s.receivedLabel}>RECENT MESSAGES</Text>}
           {received.map((r, i) => <Text key={i} style={font.muted} numberOfLines={2}>Received: {r}</Text>)}
         </View>
@@ -170,9 +205,9 @@ const s = StyleSheet.create({
   demoTitle: { color: colors.goldLight, fontWeight: '800', marginBottom: 2 },
   hero: { alignItems: 'center', paddingTop: space.md, paddingBottom: space.lg },
   radar: { height: 186, width: 210, alignItems: 'center', justifyContent: 'center' },
-  ring3: { position: 'absolute', width: 186, height: 186, borderRadius: 93, borderWidth: 1, borderColor: 'rgba(45,125,255,0.16)' },
-  ring2: { position: 'absolute', width: 134, height: 134, borderRadius: 67, borderWidth: 1, borderColor: 'rgba(45,125,255,0.28)' },
-  ring1: { position: 'absolute', width: 102, height: 102, borderRadius: 51, borderWidth: 1, borderColor: 'rgba(45,125,255,0.42)' },
+  ring3: { position: 'absolute', width: 186, height: 186, borderRadius: 93, borderWidth: 1, borderColor: 'rgba(224,160,48,0.12)' },
+  ring2: { position: 'absolute', width: 134, height: 134, borderRadius: 67, borderWidth: 1, borderColor: 'rgba(224,160,48,0.22)' },
+  ring1: { position: 'absolute', width: 102, height: 102, borderRadius: 51, borderWidth: 1, borderColor: 'rgba(224,160,48,0.34)' },
   core: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', shadowColor: colors.blue, shadowOpacity: 0.4, shadowRadius: 16, elevation: 8 },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt },
   statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.blue },
@@ -180,8 +215,8 @@ const s = StyleSheet.create({
   heroTitle: { ...font.title, fontSize: 22, marginTop: space.md },
   heroBody: { ...font.muted, textAlign: 'center', marginTop: 5, paddingHorizontal: space.xl },
   connectedPanel: { paddingHorizontal: space.lg, gap: space.md },
-  connectedCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderColor: 'rgba(76,195,138,0.35)' },
-  connectedIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(76,195,138,0.12)', alignItems: 'center', justifyContent: 'center' },
+  connectedCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderColor: colors.goldBorder },
+  connectedIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(224,160,48,0.12)', alignItems: 'center', justifyContent: 'center' },
   receivedLabel: { color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 1, marginTop: space.sm },
   list: { flex: 1 },
   listContent: { paddingHorizontal: space.lg, paddingBottom: space.md },
