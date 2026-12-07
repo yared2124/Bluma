@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useApp } from '../store/useApp';
 import { RootStackParamList } from '../navigation/types';
+import { colors } from '../theme/theme';
 
 export function SplashScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Splash'>) {
   const { loaded, profile } = useApp();
@@ -18,8 +19,8 @@ export function SplashScreen({ navigation }: NativeStackScreenProps<RootStackPar
       <StatusBar hidden />
       <Image
         source={require('../../assets/splash-screen.png')}
-        resizeMode="stretch"
-        style={StyleSheet.absoluteFill}
+        resizeMode="contain"
+        style={s.image}
         accessible
         accessibilityLabel="Bluma splash screen"
       />
@@ -28,5 +29,6 @@ export function SplashScreen({ navigation }: NativeStackScreenProps<RootStackPar
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#050A08' },
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+  image: { width: '100%', height: '100%', aspectRatio: 768 / 1556 },
 });
