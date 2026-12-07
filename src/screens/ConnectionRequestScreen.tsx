@@ -15,7 +15,7 @@ export function ConnectionRequestScreen({ route, navigation }: NativeStackScreen
   const accept = async () => {
     await transport.connect(peerName);
     // Demo only: a real transport would negotiate ruleset, sides and match id here before starting.
-    navigation.replace('Game', { mode: 'bluetooth-demo', opponentName: peerName });
+    navigation.replace('Game', { mode: __DEV__ ? 'bluetooth-demo' : 'bluetooth', bluetoothRole: 'guest', opponentName: peerName });
   };
 
   return (
@@ -27,7 +27,7 @@ export function ConnectionRequestScreen({ route, navigation }: NativeStackScreen
           <Text style={{ color: colors.gold, fontSize: 28 }}>⇄</Text>
           <Avatar name={peerName} size={84} />
         </View>
-        <Text style={[font.h2, { marginTop: space.xl, textAlign: 'center' }]}>{peerName} wants to play Dama with you</Text>
+        <Text style={[font.h2, { marginTop: space.xl, textAlign: 'center' }]}>{peerName} wants to play draughts with you</Text>
         {transport.isSimulated && (
           <Text style={[font.muted, { marginTop: space.sm, textAlign: 'center' }]}>
             Demo mode: this starts a two-player game on this phone.
