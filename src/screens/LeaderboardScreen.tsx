@@ -32,7 +32,7 @@ export function LeaderboardScreen({ navigation }: NativeStackScreenProps<RootSta
       <View style={s.tabs}>
         {TABS.map((t) => (
           <Pressable key={t.key} onPress={() => setPeriod(t.key)} accessibilityRole="button" accessibilityState={{ selected: period === t.key }} style={[s.tab, period === t.key && s.tabOn]}>
-            <Text style={{ color: period === t.key ? '#1A1205' : colors.text, fontWeight: '700' }}>{t.label}</Text>
+            <Text style={{ color: period === t.key ? colors.surface : colors.text, fontWeight: '700' }}>{t.label}</Text>
           </Pressable>
         ))}
       </View>
