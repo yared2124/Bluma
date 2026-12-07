@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Card, EmptyState, GoldButton, Screen } from '../components/ui';
+import { Card, EmptyState, GoldButton, OutlineButton, Screen } from '../components/ui';
 import { TournamentRow, listTournaments } from '../data/repo';
 import { colors, font, radius, space } from '../theme/theme';
 import { RootStackParamList } from '../navigation/types';
@@ -32,7 +32,7 @@ export function TournamentsScreen() {
               accessibilityState={{ selected: tab === t }}
               style={[s.tab, tab === t && s.tabOn]}
             >
-              <Text style={{ color: tab === t ? '#1A1205' : colors.text, fontWeight: '700' }}>
+              <Text style={{ color: tab === t ? colors.surface : colors.text, fontWeight: '700' }}>
                 {t === 'in_progress' ? 'Ongoing' : 'Finished'}
               </Text>
             </Pressable>
@@ -63,6 +63,10 @@ export function TournamentsScreen() {
           }}
         />
         <GoldButton title="Create tournament" onPress={() => nav.navigate('CreateTournament')} />
+        <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
+          <OutlineButton title="Host over Bluetooth" onPress={() => nav.navigate('BtTournamentHost')} style={{ flex: 1 }} />
+          <OutlineButton title="Join over Bluetooth" onPress={() => nav.navigate('BtTournamentJoin')} style={{ flex: 1 }} />
+        </View>
       </View>
     </Screen>
   );
