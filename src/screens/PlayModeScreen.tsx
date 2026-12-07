@@ -29,7 +29,7 @@ export function PlayModeScreen() {
                 accessibilityState={{ selected: difficulty === l }}
                 style={[s.level, difficulty === l && s.levelOn]}
               >
-                <Text style={{ color: difficulty === l ? '#1A1205' : colors.text, fontWeight: '700' }}>
+                <Text style={{ color: difficulty === l ? colors.surface : colors.text, fontWeight: '700' }}>
                   {l[0].toUpperCase() + l.slice(1)}
                 </Text>
               </Pressable>
