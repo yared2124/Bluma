@@ -10,13 +10,13 @@
     "android": {
       "package": "com.bluma.dama",
       "permissions": [
-  "android.permission.BLUETOOTH",
-  "android.permission.BLUETOOTH_ADMIN",
-  "android.permission.BLUETOOTH_CONNECT",
-  "android.permission.BLUETOOTH_SCAN",
-  "android.permission.BLUETOOTH_ADVERTISE",
-  "android.permission.ACCESS_FINE_LOCATION"
-]
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.BLUETOOTH_ADVERTISE",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
     },
     "plugins": [
       "expo-sqlite",
@@ -28,7 +28,27 @@
           "imageWidth": 350,
           "resizeMode": "contain"
         }
-      ]
-    ]
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enablePngCrunchInReleaseBuilds": true,
+            "buildArchs": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ]
+          }
+        }
+      ],
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b19c926c-3e66-4bde-8d0e-6ec0f9b3d26f"
+      }
+    }
   }
 }
